@@ -36,11 +36,11 @@ public class StudentInfo {
     @Pattern(regexp = "^(高考|单招|对口)$", message = "考生类型只能选择高考、单招或对口")
     private String candidateType;
 
-    @NotBlank(message = "请输入考生号")
     @Size(max = 20, message = "考生号不能超过20个字符")
     private String candidateNumber;
 
-    @Pattern(regexp = "^$|^([0-9]{15}|[0-9]{17}[0-9Xx])$", message = "请输入正确的15位或18位身份证号")
+    @NotBlank(message = "请输入身份证号")
+    @Pattern(regexp = "^[0-9]{17}[0-9Xx]$", message = "请输入正确的18位身份证号")
     private String idCard;
 
     @NotBlank(message = "请输入联系方式")

@@ -65,7 +65,7 @@ public class StudentInfoService {
         }
 
         LocalDateTime now = LocalDateTime.now(APP_ZONE);
-        Set<String> fileCandidateNumbers = new HashSet<>();
+        Set<String> fileIdCards = new HashSet<>();
         for (int i = 0; i < students.size(); i++) {
             StudentInfo student = students.get(i);
             normalize(student);
@@ -79,15 +79,15 @@ public class StudentInfoService {
                         .collect(Collectors.joining("；"));
                 throw new BusinessException("Excel 第" + (i + 2) + "行：" + messages);
             }
-            if (!fileCandidateNumbers.add(student.getCandidateNumber())) {
-                throw new BusinessException("Excel 第" + (i + 2) + "行：考生号在文件中重复");
+            if (!fileIdCards.add(student.getIdCard())) {
+                throw new BusinessException("Excel 第" + (i + 2) + "行：身份证号在文件中重复");
             }
         }
 
         List<StudentInfo> existing = studentInfoMapper.selectList(Wrappers.<StudentInfo>lambdaQuery()
-                .in(StudentInfo::getCandidateNumber, fileCandidateNumbers));
+                .in(StudentInfo::getIdCard, fileIdCards));
         if (!existing.isEmpty()) {
-            throw new BusinessException("导入失败：名单中有考生已经报名过");
+            throw new BusinessException("导入失败：名单中有学生已经报名过");
         }
 
         for (StudentInfo student : students) {
@@ -127,9 +127,9 @@ public class StudentInfoService {
     }
 
     private void ensureNotDuplicated(StudentInfo studentInfo) {
-        Long candidateCount = studentInfoMapper.selectCount(Wrappers.<StudentInfo>lambdaQuery()
-                .eq(StudentInfo::getCandidateNumber, studentInfo.getCandidateNumber()));
-        if (candidateCount != null && candidateCount > 0) {
+        Long idCardCount = studentInfoMapper.selectCount(Wrappers.<StudentInfo>lambdaQuery()
+                .eq(StudentInfo::getIdCard, studentInfo.getIdCard()));
+        if (idCardCount != null && idCardCount > 0) {
             throw new BusinessException(409, "您已经报名过");
         }
     }
@@ -138,7 +138,7 @@ public class StudentInfoService {
         studentInfo.setName(trim(studentInfo.getName()));
         studentInfo.setSourceLocation(trim(studentInfo.getSourceLocation()));
         studentInfo.setCandidateType(trim(studentInfo.getCandidateType()));
-        studentInfo.setCandidateNumber(trim(studentInfo.getCandidateNumber()));
+        studentInfo.setCandidateNumber(trimToNull(studentInfo.getCandidateNumber()));
         studentInfo.setIdCard(upperTrim(studentInfo.getIdCard()));
         studentInfo.setTel(trim(studentInfo.getTel()));
         studentInfo.setSchool(trim(studentInfo.getSchool()));
@@ -148,6 +148,14 @@ public class StudentInfoService {
 
     private String trim(String value) {
         return value == null ? null : value.trim();
+    }
+
+    private String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private String upperTrim(String value) {

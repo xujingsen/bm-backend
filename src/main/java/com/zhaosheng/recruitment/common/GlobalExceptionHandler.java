@@ -60,12 +60,14 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException exception) {
-        return ResponseEntity.badRequest().body(ApiResponse.error(400, "考生号或身份证号已存在"));
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(409, "您已经报名过"));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)
     public ResponseEntity<ApiResponse<Void>> handleDuplicateKey(DuplicateKeyException exception) {
-        return ResponseEntity.badRequest().body(ApiResponse.error(400, "数据已存在，请勿重复提交"));
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error(409, "您已经报名过"));
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

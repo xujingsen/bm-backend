@@ -31,7 +31,7 @@ class StudentInfoServiceTest {
     private StudentInfoService studentInfoService;
 
     @Test
-    void createUsesServerTimeAndOnlyChecksCandidateNumberUniqueness() {
+    void createUsesServerTimeAndChecksIdCardUniqueness() {
         StudentInfo student = validStudent();
         student.setSubmittedAt(LocalDateTime.of(2000, 1, 1, 0, 0));
         when(studentInfoMapper.selectCount(any())).thenReturn(0L);
@@ -47,7 +47,7 @@ class StudentInfoServiceTest {
     }
 
     @Test
-    void rejectsDuplicateCandidateNumber() {
+    void rejectsDuplicateIdCard() {
         StudentInfo student = validStudent();
         when(studentInfoMapper.selectCount(any())).thenReturn(1L);
 
@@ -66,7 +66,7 @@ class StudentInfoServiceTest {
         student.setSourceLocation("测试中学");
         student.setCandidateType("高考");
         student.setCandidateNumber("20260001");
-        student.setIdCard("");
+        student.setIdCard("140000200001010011");
         student.setTel("13800138000");
         student.setSchool("测试大学");
         student.setMajor("计算机科学与技术");
