@@ -59,12 +59,31 @@ class StudentInfoServiceTest {
         verify(studentInfoMapper, never()).insert(any(StudentInfo.class));
     }
 
+    @Test
+    void supportsCandidateNumberAsUnifiedVerificationNumber() {
+        StudentInfo student = validStudent();
+        student.setVerificationType("CANDIDATE_NUMBER");
+        student.setVerificationNumber("20260001");
+        student.setIdCard("");
+        when(studentInfoMapper.selectCount(any())).thenReturn(0L);
+        when(studentInfoMapper.insert(any(StudentInfo.class))).thenReturn(1);
+
+        StudentInfo created = studentInfoService.create(student);
+
+        assertThat(created.getVerificationNumber()).isEqualTo("20260001");
+        assertThat(created.getCandidateNumber()).isEqualTo("20260001");
+        assertThat(created.getIdCard()).isNull();
+        verify(studentInfoMapper).insert(student);
+    }
+
     private StudentInfo validStudent() {
         StudentInfo student = new StudentInfo();
         student.setName("测试考生");
         student.setGender(1);
         student.setSourceLocation("测试中学");
         student.setCandidateType("高考");
+        student.setVerificationType("ID_CARD");
+        student.setVerificationNumber("140000200001010011");
         student.setCandidateNumber("20260001");
         student.setIdCard("140000200001010011");
         student.setTel("13800138000");

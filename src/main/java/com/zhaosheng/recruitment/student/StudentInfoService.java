@@ -23,6 +23,8 @@ import java.util.stream.Collectors;
 public class StudentInfoService {
 
     private static final ZoneId APP_ZONE = ZoneId.of("Asia/Shanghai");
+    private static final String VERIFICATION_TYPE_ID_CARD = "ID_CARD";
+    private static final String VERIFICATION_TYPE_CANDIDATE_NUMBER = "CANDIDATE_NUMBER";
 
     private final StudentInfoMapper studentInfoMapper;
     private final Validator validator;
@@ -35,6 +37,7 @@ public class StudentInfoService {
     @Transactional
     public StudentInfo create(StudentInfo studentInfo) {
         normalize(studentInfo);
+        validateVerificationNumber(studentInfo);
         studentInfo.setId(null);
         studentInfo.setSubmittedAt(LocalDateTime.now(APP_ZONE));
         ensureNotDuplicated(studentInfo);
@@ -65,7 +68,7 @@ public class StudentInfoService {
         }
 
         LocalDateTime now = LocalDateTime.now(APP_ZONE);
-        Set<String> fileIdCards = new HashSet<>();
+        Set<String> fileVerificationNumbers = new HashSet<>();
         for (int i = 0; i < students.size(); i++) {
             StudentInfo student = students.get(i);
             normalize(student);
@@ -79,13 +82,18 @@ public class StudentInfoService {
                         .collect(Collectors.joining("；"));
                 throw new BusinessException("Excel 第" + (i + 2) + "行：" + messages);
             }
-            if (!fileIdCards.add(student.getIdCard())) {
-                throw new BusinessException("Excel 第" + (i + 2) + "行：身份证号在文件中重复");
+            try {
+                validateVerificationNumber(student);
+            } catch (BusinessException exception) {
+                throw new BusinessException("Excel 第" + (i + 2) + "行：" + exception.getMessage());
+            }
+            if (!fileVerificationNumbers.add(student.getVerificationNumber())) {
+                throw new BusinessException("Excel 第" + (i + 2) + "行：验证号码在文件中重复");
             }
         }
 
         List<StudentInfo> existing = studentInfoMapper.selectList(Wrappers.<StudentInfo>lambdaQuery()
-                .in(StudentInfo::getIdCard, fileIdCards));
+                .in(StudentInfo::getVerificationNumber, fileVerificationNumbers));
         if (!existing.isEmpty()) {
             throw new BusinessException("导入失败：名单中有学生已经报名过");
         }
@@ -127,9 +135,9 @@ public class StudentInfoService {
     }
 
     private void ensureNotDuplicated(StudentInfo studentInfo) {
-        Long idCardCount = studentInfoMapper.selectCount(Wrappers.<StudentInfo>lambdaQuery()
-                .eq(StudentInfo::getIdCard, studentInfo.getIdCard()));
-        if (idCardCount != null && idCardCount > 0) {
+        Long verificationCount = studentInfoMapper.selectCount(Wrappers.<StudentInfo>lambdaQuery()
+                .eq(StudentInfo::getVerificationNumber, studentInfo.getVerificationNumber()));
+        if (verificationCount != null && verificationCount > 0) {
             throw new BusinessException(409, "您已经报名过");
         }
     }
@@ -138,12 +146,60 @@ public class StudentInfoService {
         studentInfo.setName(trim(studentInfo.getName()));
         studentInfo.setSourceLocation(trim(studentInfo.getSourceLocation()));
         studentInfo.setCandidateType(trim(studentInfo.getCandidateType()));
-        studentInfo.setCandidateNumber(trimToNull(studentInfo.getCandidateNumber()));
-        studentInfo.setIdCard(upperTrim(studentInfo.getIdCard()));
+        normalizeVerification(studentInfo);
         studentInfo.setTel(trim(studentInfo.getTel()));
         studentInfo.setSchool(trim(studentInfo.getSchool()));
         studentInfo.setMajor(trim(studentInfo.getMajor()));
         studentInfo.setRemark(trim(studentInfo.getRemark()));
+    }
+
+    private void normalizeVerification(StudentInfo studentInfo) {
+        String type = upperTrim(studentInfo.getVerificationType());
+        String suppliedNumber = trimToNull(studentInfo.getVerificationNumber());
+        String legacyIdCard = upperTrim(studentInfo.getIdCard());
+        String legacyCandidateNumber = trimToNull(studentInfo.getCandidateNumber());
+
+        if (!StringUtils.hasText(type)) {
+            if (StringUtils.hasText(legacyIdCard)) {
+                type = VERIFICATION_TYPE_ID_CARD;
+            } else if (StringUtils.hasText(legacyCandidateNumber)) {
+                type = VERIFICATION_TYPE_CANDIDATE_NUMBER;
+            }
+        }
+        studentInfo.setVerificationType(type);
+
+        if (VERIFICATION_TYPE_ID_CARD.equals(type)) {
+            String number = suppliedNumber == null ? legacyIdCard : suppliedNumber.toUpperCase();
+            studentInfo.setVerificationNumber(number);
+            studentInfo.setIdCard(number);
+            if (suppliedNumber != null) {
+                studentInfo.setCandidateNumber(null);
+            } else {
+                studentInfo.setCandidateNumber(legacyCandidateNumber);
+            }
+        } else if (VERIFICATION_TYPE_CANDIDATE_NUMBER.equals(type)) {
+            String number = suppliedNumber == null ? legacyCandidateNumber : suppliedNumber;
+            studentInfo.setVerificationNumber(number);
+            studentInfo.setCandidateNumber(number);
+            if (suppliedNumber != null) {
+                studentInfo.setIdCard(null);
+            } else {
+                studentInfo.setIdCard(legacyIdCard);
+            }
+        } else {
+            studentInfo.setVerificationNumber(suppliedNumber);
+            studentInfo.setIdCard(legacyIdCard);
+            studentInfo.setCandidateNumber(legacyCandidateNumber);
+        }
+    }
+
+    private void validateVerificationNumber(StudentInfo studentInfo) {
+        if (VERIFICATION_TYPE_ID_CARD.equals(studentInfo.getVerificationType())) {
+            String number = studentInfo.getVerificationNumber();
+            if (!StringUtils.hasText(number) || !number.matches("^[0-9]{17}[0-9Xx]$")) {
+                throw new BusinessException("请输入正确的18位身份证号");
+            }
+        }
     }
 
     private String trim(String value) {

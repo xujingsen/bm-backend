@@ -36,11 +36,18 @@ public class StudentInfo {
     @Pattern(regexp = "^(高考|单招|对口)$", message = "考生类型只能选择高考、单招或对口")
     private String candidateType;
 
+    @NotBlank(message = "请选择身份证号或考生号")
+    @Pattern(regexp = "^(ID_CARD|CANDIDATE_NUMBER)$", message = "身份验证方式不正确")
+    private String verificationType;
+
+    @NotBlank(message = "请输入身份证号或考生号")
+    @Size(max = 20, message = "验证号码不能超过20个字符")
+    private String verificationNumber;
+
     @Size(max = 20, message = "考生号不能超过20个字符")
     private String candidateNumber;
 
-    @NotBlank(message = "请输入身份证号")
-    @Pattern(regexp = "^[0-9]{17}[0-9Xx]$", message = "请输入正确的18位身份证号")
+    @Size(max = 18, message = "身份证号不能超过18位")
     private String idCard;
 
     @NotBlank(message = "请输入联系方式")
@@ -99,6 +106,22 @@ public class StudentInfo {
 
     public void setCandidateType(String candidateType) {
         this.candidateType = candidateType;
+    }
+
+    public String getVerificationType() {
+        return verificationType;
+    }
+
+    public void setVerificationType(String verificationType) {
+        this.verificationType = verificationType;
+    }
+
+    public String getVerificationNumber() {
+        return verificationNumber;
+    }
+
+    public void setVerificationNumber(String verificationNumber) {
+        this.verificationNumber = verificationNumber;
     }
 
     public String getCandidateNumber() {
